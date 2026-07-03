@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Strategien des Maschinellen Lernens – interaktiv lernen</title>
+<style>
+  :root{
+    --bg:#05070f;
+    --bg2:#070b1a;
+    --card:rgba(16,23,48,.72);
+    --card2:rgba(26,36,72,.55);
+    --ink:#eaf2ff;
+    --muted:#8fa6d8;
+    --accent:#22d3ee;
+    --accent2:#2ff5c8;
+    --warn:#ff5d8f;
+    --gold:#ffcf5c;
+    --line:rgba(99,134,224,.30);
+    --sl:#38bdf8;   /* supervised  - sky/cyan */
+    --ul:#2ff5c8;   /* unsupervised - teal */
+    --rl:#ffcf5c;   /* reinforcement - amber */
+    --glow:0 0 0 1px rgba(34,211,238,.25),0 0 22px rgba(34,211,238,.18);
+    --mono:'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+    color:var(--ink);line-height:1.65;
+    background:
+      radial-gradient(900px 500px at 12% -5%,rgba(34,211,238,.16),transparent 55%),
+      radial-gradient(900px 600px at 95% 8%,rgba(232,121,249,.12),transparent 55%),
+      radial-gradient(1000px 700px at 50% 110%,rgba(47,245,200,.10),transparent 55%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    background-attachment:fixed;
+  }
+  /* Hightech-Rasterlinien als Overlay */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+    background-image:
+      linear-gradient(rgba(99,134,224,.07) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(99,134,224,.07) 1px,transparent 1px);
+    background-size:42px 42px;
+    -webkit-mask-image:radial-gradient(ellipse 90% 80% at 50% 30%,#000 40%,transparent 100%);
+    mask-image:radial-gradient(ellipse 90% 80% at 50% 30%,#000 40%,transparent 100%);
+  }
+  body>*{position:relative;z-index:1}
+  header.hero{
+    padding:72px 20px 52px;text-align:center;
+    background:radial-gradient(1200px 420px at 50% -10%,rgba(34,211,238,.30),transparent 62%);
+  }
+  header.hero h1{font-size:clamp(28px,5vw,48px);margin:0 0 12px;letter-spacing:.5px;
+    background:linear-gradient(90deg,#eaf2ff,#22d3ee 55%,#2ff5c8);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    text-shadow:0 0 40px rgba(34,211,238,.25)}
+  header.hero p{max-width:760px;margin:0 auto;color:var(--muted);font-size:clamp(15px,2.2vw,18px)}
+  .badge{display:inline-block;background:var(--card);border:1px solid var(--line);
+    color:var(--accent);padding:5px 16px;border-radius:999px;font-size:12.5px;margin-bottom:18px;
+    font-family:var(--mono);letter-spacing:1.5px;text-transform:uppercase;
+    box-shadow:0 0 18px rgba(34,211,238,.18);backdrop-filter:blur(6px)}
+  nav.toc{position:sticky;top:0;z-index:50;background:rgba(5,8,18,.82);
+    backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+    display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:10px 12px;
+    box-shadow:0 6px 24px rgba(0,0,0,.4)}
+  nav.toc a{color:var(--muted);text-decoration:none;font-size:13px;font-family:var(--mono);
+    padding:7px 13px;border-radius:8px;border:1px solid transparent;transition:.18s;letter-spacing:.3px}
+  nav.toc a:hover{color:var(--accent);background:rgba(34,211,238,.08);border-color:var(--accent);
+    box-shadow:0 0 14px rgba(34,211,238,.25)}
+  main{max-width:980px;margin:0 auto;padding:30px 20px 80px}
+  section{margin:46px 0;scroll-margin-top:64px}
+  h2{font-size:clamp(22px,3.5vw,30px);margin:0 0 6px;display:flex;align-items:center;gap:12px}
+  h2 .dot{width:14px;height:14px;border-radius:50%;flex:0 0 auto}
+  h3{font-size:19px;margin:26px 0 8px;color:var(--ink)}
+  p{color:#dce4ff}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:18px 0;
+    box-shadow:0 10px 34px rgba(0,0,0,.4);backdrop-filter:blur(8px)}
+  .analogy{border-left:3px solid var(--accent);background:var(--card2);
+    border-radius:10px;padding:14px 16px;margin:16px 0;color:var(--muted);font-style:italic;
+    box-shadow:inset 0 0 24px rgba(34,211,238,.06)}
+  .lab{border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:20px 0;
+    background:linear-gradient(180deg,rgba(10,15,32,.9),rgba(8,12,26,.95));
+    box-shadow:0 0 0 1px rgba(34,211,238,.10),0 14px 40px rgba(0,0,0,.45)}
+  .lab .lab-head{padding:14px 18px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:10px;
+    background:linear-gradient(90deg,rgba(34,211,238,.10),transparent)}
+  .lab .lab-head .tag{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--accent);
+    font-family:var(--mono);border:1px solid var(--line);padding:3px 9px;border-radius:6px;
+    box-shadow:0 0 12px rgba(34,211,238,.2)}
+  .lab .lab-head h3{margin:0;font-size:17px}
+  .lab .lab-body{padding:18px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+  button{cursor:pointer;border:none;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;
+    background:linear-gradient(180deg,#2ee0f5,#1ba9c4);color:#04222a;transition:.15s;
+    box-shadow:0 4px 16px rgba(34,211,238,.30),inset 0 1px 0 rgba(255,255,255,.25)}
+  button:hover{filter:brightness(1.1);transform:translateY(-1px);
+    box-shadow:0 6px 22px rgba(34,211,238,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+  button.ghost{background:rgba(34,211,238,.06);color:var(--ink);border:1px solid var(--line);
+    box-shadow:none;font-family:var(--mono);font-weight:500;letter-spacing:.3px}
+  button.ghost:hover{border-color:var(--accent);box-shadow:0 0 14px rgba(34,211,238,.25)}
+  button.ok{background:linear-gradient(180deg,#3bffd0,#1ec9a3);color:#04221b;
+    box-shadow:0 4px 16px rgba(47,245,200,.3),inset 0 1px 0 rgba(255,255,255,.25)}
+  button.gold{background:linear-gradient(180deg,#ffd96b,#f5b73c);color:#3a2600;
+    box-shadow:0 4px 16px rgba(255,207,92,.3),inset 0 1px 0 rgba(255,255,255,.3)}
+  button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+    box-shadow:0 0 12px rgba(34,211,238,.12)}
+  .seg button{border-radius:0;box-shadow:none;background:rgba(20,28,56,.8);color:var(--muted);font-weight:600}
+  .seg button.active{background:linear-gradient(180deg,#2ee0f5,#1ba9c4);color:#04222a}
+  canvas{background:
+      radial-gradient(120% 120% at 50% 0%,rgba(34,211,238,.06),transparent 60%),#070b1c;
+    border-radius:12px;display:block;max-width:100%;touch-action:none;
+    border:1px solid var(--line);box-shadow:inset 0 0 30px rgba(0,0,0,.5),0 0 0 1px rgba(34,211,238,.08)}
+  .canvas-wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+  .panel{flex:1;min-width:220px}
+  .stat{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px}
+  .stat .box{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:120px;
+    box-shadow:inset 0 0 18px rgba(34,211,238,.06)}
+  .stat .box .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:var(--mono)}
+  .stat .box .v{font-size:24px;font-weight:700;font-family:var(--mono);color:var(--accent);
+    text-shadow:0 0 16px rgba(34,211,238,.35)}
+  .hint{font-size:13.5px;color:var(--muted);margin-top:8px}
+  .steps{counter-reset:s;padding:0;list-style:none;margin:14px 0}
+  .steps li{position:relative;padding:6px 0 14px 44px;border-left:2px solid var(--line);margin-left:14px}
+  .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:-15px;top:2px;
+    width:28px;height:28px;border-radius:50%;background:var(--accent);color:#0b1030;
+    display:grid;place-items:center;font-weight:700;font-size:14px}
+  .uses{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px}
+  .use{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px;transition:.18s;
+    backdrop-filter:blur(6px)}
+  .use:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 0 18px rgba(34,211,238,.18)}
+  .use h4{margin:0 0 6px;font-size:15px;color:var(--accent)}
+  .use p{margin:0;font-size:13.5px;color:var(--muted)}
+  details.quiz{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 16px;margin:10px 0}
+  details.quiz summary{cursor:pointer;font-weight:600;padding:10px 0}
+  .qopts{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+  .qopts button{background:var(--card2);color:var(--ink);border:1px solid var(--line);text-align:left;box-shadow:none;font-weight:500}
+  .qopts button.right{background:rgba(54,211,153,.2);border-color:var(--accent2)}
+  .qopts button.wrong{background:rgba(255,107,138,.2);border-color:var(--warn)}
+  .qfb{font-size:14px;color:var(--muted);min-height:20px}
+  footer{border-top:1px solid var(--line);padding:30px 20px;text-align:center;color:var(--muted);font-size:13.5px}
+  a{color:var(--accent)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:8px 0}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .swatch{width:13px;height:13px;border-radius:3px;display:inline-block}
+  .pill{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .insight{border:1px solid var(--gold);border-radius:12px;padding:13px 16px;margin:14px 0 4px;
+    background:linear-gradient(90deg,rgba(255,207,92,.12),rgba(255,207,92,.02));
+    color:#ffe7ad;font-size:13.6px;line-height:1.58;box-shadow:0 0 20px rgba(255,207,92,.10)}
+  .insight strong{color:var(--gold)}
+  .insight em{color:#fff;font-style:normal;border-bottom:1px dotted var(--gold)}
+  @media(max-width:560px){.canvas-wrap{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="badge">Informatik · Künstliche Intelligenz · Sek II</div>
+  <h1>So lernen Maschinen — die drei Strategien</h1>
+  <p>Wie „lernt“ ein Computer, Katzen zu erkennen, Kunden zu gruppieren oder ein Spiel zu meistern?
+  Auf dieser Seite erkundest du <strong>interaktiv</strong> die drei Paradigmen des maschinellen Lernens.
+  Probiere die Simulationen selbst aus — du steuerst den Roboter beim Lernen.</p>
+</header>
+
+<nav class="toc">
+  <a href="#einstieg">Einstieg</a>
+  <a href="#supervised">① Überwacht</a>
+  <a href="#unsupervised">② Unüberwacht</a>
+  <a href="#reinforcement">③ Verstärkend</a>
+  <a href="#vergleich">Vergleich</a>
+  <a href="#gesellschaft">Gesellschaft</a>
+  <a href="#quiz">Quiz</a>
+</nav>
+
+<main>
+
+<!-- ============ EINSTIEG ============ -->
+<section id="einstieg">
+  <h2>Maschinelles Lernen statt fester Regeln</h2>
+  <p class="lead">In den Algorithmen, die du sonst im Informatikunterricht kennenlernst, kannst du Schritt
+  für Schritt nachvollziehen, wie aus einer Eingabe eine Ausgabe wird. Auch die „klassische“ KI funktioniert so:
+  Wissen wird als Fakten und Regeln <em>explizit</em> im Computer gespeichert, und ein System zieht daraus logische Schlüsse.</p>
+  <p>Beim <strong>maschinellen Lernen</strong> ist es anders. Hier leitet das Verfahren aus einer typischerweise
+  großen Menge an <strong>Daten</strong> selbst Regeln, Verhaltensweisen oder Muster ab — es „lernt“. Das Gelernte
+  wird in einem <strong>Modell</strong> gespeichert und kann danach auf neue Daten angewendet werden.</p>
+  <div class="analogy">Willst du eine Katze auf einem Bild erkennen, suchst du nach vier Pfoten, Fell, Schnurrhaaren …
+  Aber wie schreibt man dafür eine exakte Regel auf, die ein Computer versteht — noch dazu, wenn mal eine Pfote
+  verdeckt ist? Ein Lernverfahren findet solche Merkmale lieber selbst in den Daten.</div>
+  <p>Es gibt drei grundsätzliche Wege (Paradigmen), wie eine Maschine lernen kann. Ein Roboter hilft uns dabei,
+  sie kennenzulernen — er ist nur eine Analogie für einen Computer, der ein Lernverfahren ausführt:</p>
+  <div class="uses">
+    <div class="use" style="border-color:var(--sl)"><h4 style="color:var(--sl)">① Überwachtes Lernen</h4><p>Lernen mit <strong>beschrifteten</strong> Daten (supervised learning).</p></div>
+    <div class="use" style="border-color:var(--ul)"><h4 style="color:var(--ul)">② Unüberwachtes Lernen</h4><p>Lernen mit <strong>unbeschrifteten</strong> Daten (unsupervised learning).</p></div>
+    <div class="use" style="border-color:var(--rl)"><h4 style="color:var(--rl)">③ Verstärkendes Lernen</h4><p>Lernen durch <strong>Belohnung und Bestrafung</strong> (reinforcement learning).</p></div>
+  </div>
+</section>
+
+<!-- ============ SUPERVISED ============ -->
+<section id="supervised">
+  <h2><span class="dot" style="background:var(--sl)"></span>① Überwachtes Lernen</h2>
+  <p class="lead">Lernen mit beschrifteten Beispielen — wie ein Kind, dem man sagt: „Das ist ein Hund.“</p>
+  <div class="analogy">Für viele Kinder ist „Wauwau“ das erste Tier. Anfangs nennen sie auch Katzen und Kühe so.
+  Erst durch viele beschriftete Begegnungen lernen sie, die Tiere anhand ihrer Merkmale richtig zuzuordnen.</div>
+  <p>Beim überwachten Lernen liegen Daten <strong>mit der jeweils richtigen Beschriftung („Label“)</strong> vor.
+  Ziel ist es, Regeln zu finden, die jeder Eingabe das passende Label zuordnen. Diese Regeln bilden das Modell und
+  lassen sich danach auf neue Eingaben anwenden.</p>
+  <ol class="steps">
+    <li><strong>Trainingsdaten sammeln:</strong> viele beschriftete Beispiele, z. B. tausende Fotos mit Label „Katze“ oder „Hund“.</li>
+    <li><strong>Trainingsphase:</strong> Das Verfahren stellt Regeln auf, vergleicht seine Vorhersage mit dem bekannten Label
+    und passt die Regeln schrittweise an, bis es immer besser wird.</li>
+    <li><strong>Anwenden & Testen:</strong> Das fertige Modell beschriftet neue, unbekannte Daten. Mit zurückgehaltenen
+    <em>Testdaten</em> misst man die Genauigkeit.</li>
+  </ol>
+
+  <div class="lab">
+    <div class="lab-head"><span class="tag">Interaktives Labor</span><h3>Klassifikation: eine Trenngerade finden</h3></div>
+    <div class="lab-body">
+      <p class="hint">Wir klassifizieren Früchte nach zwei Merkmalen: <strong>Größe</strong> (x-Achse) und <strong>Süße</strong> (y-Achse).
+      Jeder Punkt ist ein beschriftetes Beispiel. Trainiere das Modell und sieh, wie es die Fläche in Entscheidungsregionen aufteilt
+      (k-Nächste-Nachbarn). Klicke danach in die Fläche, um neue Früchte vorhersagen zu lassen. Mit <strong>„Neue Daten“</strong>
+      erzeugst du zufällige, <strong>teils überlappende</strong> Punktwolken — dann gibt es oft <em>keine</em> perfekte Trennung mehr.</p>
+      <div class="legend">
+        <span><span class="swatch" style="background:#38bdf8"></span>Apfel (Klasse A)</span>
+        <span><span class="swatch" style="background:#ff9f43"></span>Zitrone (Klasse B)</span>
+        <span><span class="swatch" style="background:linear-gradient(90deg,#fff,#78e6ff)"></span>Trennlinie</span>
+        <span><span class="swatch" style="background:#ffffff;opacity:.5"></span>neue Frucht</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="slCanvas" width="420" height="360"></canvas>
+        <div class="panel">
+          <div class="controls">
+            <span class="pill">Neuen Punkt hinzufügen als:</span>
+            <div class="seg" id="slClassSeg">
+              <button data-c="0" class="active">Apfel</button>
+              <button data-c="1">Zitrone</button>
+            </div>
+          </div>
+          <div class="controls">
+            <label class="hint">k (Nachbarn): <strong id="slKval">3</strong></label>
+            <input type="range" id="slK" min="1" max="9" step="2" value="3">
+          </div>
+          <div class="controls">
+            <button id="slTrain" class="ok">Modell trainieren</button>
+            <button id="slPredict" class="ghost">Vorhersage-Modus</button>
+          </div>
+          <div class="controls">
+            <button id="slNew" class="gold">Neue Daten</button>
+            <button id="slReset" class="ghost">Zurücksetzen</button>
+          </div>
+          <div class="stat">
+            <div class="box"><div class="k">Trainingsdaten</div><div class="v" id="slCount">0</div></div>
+            <div class="box"><div class="k">Test-Genauigkeit</div><div class="v" id="slAcc">–</div></div>
+          </div>
+          <p class="hint" id="slMsg">Trainiere das Modell oder erzeuge mit „Neue Daten“ überlappende Punktwolken.</p>
+        </div>
+      </div>
+      <div class="insight">💡 <strong>Wichtig zum Nachdenken:</strong> Eine Trenngerade mit <strong>0 % Genauigkeit</strong>
+      ist im Prinzip <strong>genauso gut</strong> wie eine mit <strong>100 %</strong>! Welche Seite „Klasse A“ und welche
+      „Klasse B“ heißt, ist nämlich nur eine <em>Definitionssache</em>. Vertauscht man einfach die beiden Beschriftungen,
+      wird aus 0 % sofort 100 % — <strong>dieselbe</strong> Gerade trennt die Punkte in beiden Fällen exakt gleich.
+      Entscheidend ist also, <strong>wie sauber</strong> eine Gerade die Gruppen trennt — nicht, welchen Namen wir den Seiten geben.
+      Wirklich schlecht ist erst eine Trennung nahe <strong>50 %</strong>, denn dann sind beide Gruppen munter vermischt
+      (genau das passiert bei stark überlappenden Wolken).</div>
+    </div>
+  </div>
+
+  <h3>Einsatzbereiche</h3>
+  <div class="uses">
+    <div class="use"><h4>Klassifikation</h4><p>Eingaben in vorgegebene Kategorien einsortieren: Spam oder nicht? Katze, Hund oder Vogel?
+    In welche Risikoklasse fällt ein Kreditnehmer?</p></div>
+    <div class="use"><h4>Regression</h4><p>Einen <em>numerischen Wert</em> vorhersagen: Welchen Verkaufspreis erzielt ein Haus?
+    In wie vielen Wochen kündigt ein Nutzer sein Abo?</p></div>
+  </div>
+</section>
+
+<!-- ============ UNSUPERVISED ============ -->
+<section id="unsupervised">
+  <h2><span class="dot" style="background:var(--ul)"></span>② Unüberwachtes Lernen</h2>
+  <p class="lead">Muster und Gruppen finden — ganz ohne vorgegebene Beschriftungen.</p>
+  <div class="analogy">Gibt man drei Kindern einen Haufen Legosteine mit der Bitte zu sortieren, bilden sie auch ohne
+  Anweisung Häufchen — z. B. nach Farbe oder Größe. Genau so arbeitet unüberwachtes Lernen.</div>
+  <p>Hier stehen nur <strong>unbeschriftete</strong> Daten zur Verfügung. Das Verfahren entdeckt selbstständig
+  Ähnlichkeiten und Muster, um Daten zu <strong>gruppieren</strong> (Clustering) oder Ausreißer zu finden. Die Annahme:
+  Je ähnlicher die Merkmale zweier Eingaben, desto ähnlicher die Eingaben selbst. Eine objektive „richtig/falsch“-Bewertung
+  gibt es dabei nicht — wir kennen ja keine Labels.</p>
+
+  <div class="lab">
+    <div class="lab-head"><span class="tag">Interaktives Labor</span><h3>k-Means-Clustering live</h3></div>
+    <div class="lab-body">
+      <p class="hint">Die grauen Punkte sind <strong>unbeschriftete Kundendaten</strong>. Wähle die Anzahl der Gruppen
+      und führe den Algorithmus Schritt für Schritt aus: Jeder Punkt wird der nächsten Gruppenmitte (★) zugeordnet,
+      danach wandern die Mitten in den Schwerpunkt ihrer Gruppe. Beobachte, wie sich Cluster bilden. Klicke in die
+      Fläche, um eigene Datenpunkte zu ergänzen.</p>
+      <div class="canvas-wrap">
+        <canvas id="ulCanvas" width="420" height="360"></canvas>
+        <div class="panel">
+          <div class="controls">
+            <label class="hint">Anzahl Cluster k: <strong id="ulKval">3</strong></label>
+            <input type="range" id="ulK" min="2" max="5" step="1" value="3">
+          </div>
+          <div class="controls">
+            <button id="ulInit" class="ok">Mitten neu setzen</button>
+            <button id="ulStep" class="ghost">Ein Schritt</button>
+            <button id="ulAuto" class="gold">Automatisch lösen</button>
+          </div>
+          <div class="controls">
+            <button id="ulScatter" class="ghost">Neue Daten</button>
+            <button id="ulReset" class="ghost">Leeren</button>
+          </div>
+          <div class="stat">
+            <div class="box"><div class="k">Datenpunkte</div><div class="v" id="ulCount">0</div></div>
+            <div class="box"><div class="k">Iteration</div><div class="v" id="ulIter">0</div></div>
+          </div>
+          <p class="hint" id="ulMsg">„Mitten neu setzen“ startet das Verfahren.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Einsatzbereiche</h3>
+  <div class="uses">
+    <div class="use"><h4>Clustering / Topic Modelling</h4><p>Kundengruppen für Werbung bilden oder Textdokumente nach Themen
+    gruppieren.</p></div>
+    <div class="use"><h4>Anomalieerkennung</h4><p>Ausreißer aufspüren — etwa verdächtiger Netzwerkverkehr oder
+    Kreditkartenbetrug.</p></div>
+    <div class="use"><h4>Assoziationen</h4><p>Verborgene Zusammenhänge finden: „Wer teure Uhren kauft, kauft zu 70 %
+    auch hochwertigen Whiskey.“</p></div>
+  </div>
+</section>
+
+<!-- ============ REINFORCEMENT ============ -->
+<section id="reinforcement">
+  <h2><span class="dot" style="background:var(--rl)"></span>③ Verstärkendes Lernen</h2>
+  <p class="lead">Lernen durch Ausprobieren — mit Belohnung und Bestrafung.</p>
+  <div class="analogy">„Aua, heiß!“ — Nach der ersten Erfahrung mit der Herdplatte hat ein Kind gelernt, sie nicht zu
+  berühren. Es lernt durch die direkte Rückmeldung seiner Umwelt.</div>
+  <p>Ein <strong>Agent</strong> verfolgt ein Ziel und lernt in Interaktion mit seiner Umwelt durch wiederholte
+  Belohnungen und Bestrafungen, welche Aktionen erfolgversprechend sind. Anders als bei den anderen Paradigmen braucht
+  es vorab <strong>keine großen Datenmengen</strong> — der Agent sammelt seine Erfahrung selbst.</p>
+  <ol class="steps">
+    <li><strong>Zustand erfassen:</strong> der Agent erkennt die relevanten Aspekte seiner Umwelt (z. B. seine Position im Garten).</li>
+    <li><strong>Aktion wählen:</strong> aus den verfügbaren Aktionen eine auswählen und ausführen — der Zustand ändert sich.</li>
+    <li><strong>Belohnung/Bestrafung:</strong> nach festen Regeln gibt es Münzen (+) oder Abzug (−).</li>
+    <li><strong>Strategie anpassen:</strong> belohntes Verhalten wird „verstärkt“, bestraftes „verlernt“ — das Modell verbessert sich.</li>
+  </ol>
+
+  <div class="lab">
+    <div class="lab-head"><span class="tag">Interaktives Labor</span><h3>Der Roboter lernt den Weg zu den Blumen</h3></div>
+    <div class="lab-body">
+      <p class="hint">Der Roboter 🤖 startet links unten und soll zu den Blumen 🌻 (Belohnung +10) gelangen, ohne in die
+      Pfütze 💧 zu geraten (Bestrafung −10). Zuerst irrt er <strong>zufällig</strong> umher. Trainiere ihn mit
+      Q-Learning über viele Episoden und beobachte, wie aus Erfahrung eine <strong>Strategie</strong> wird (Pfeile zeigen
+      die gelernte beste Aktion je Feld). Lass ihn danach laufen.</p>
+      <div class="canvas-wrap">
+        <canvas id="rlCanvas" width="360" height="360"></canvas>
+        <div class="panel">
+          <div class="controls">
+            <button id="rlTrain1" class="ok">10 Episoden trainieren</button>
+            <button id="rlTrain100" class="gold">200 Episoden trainieren</button>
+          </div>
+          <div class="controls">
+            <button id="rlRun" class="ghost">Roboter laufen lassen</button>
+            <button id="rlReset" class="ghost">Alles vergessen</button>
+            <label class="hint"><input type="checkbox" id="rlArrows" checked> Strategie-Pfeile</label>
+          </div>
+          <div class="stat">
+            <div class="box"><div class="k">Episoden</div><div class="v" id="rlEp">0</div></div>
+            <div class="box"><div class="k">Ø Belohnung (letzte 20)</div><div class="v" id="rlReward">–</div></div>
+            <div class="box"><div class="k">Erfolgsquote</div><div class="v" id="rlSucc">–</div></div>
+          </div>
+          <canvas id="rlChart" width="320" height="90" style="margin-top:12px"></canvas>
+          <p class="hint" id="rlMsg">Noch untrainiert — der Roboter würde zufällig umherirren.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Einsatzbereiche</h3>
+  <div class="uses">
+    <div class="use"><h4>Spiele</h4><p>In unzähligen Partien lernt der Agent, ein Spiel zu meistern — dort, wo ein klassischer
+    Algorithmus an der Komplexität scheitert.</p></div>
+    <div class="use"><h4>Roboter & selbstfahrende Autos</h4><p>Oft zunächst in Simulationen trainiert, bevor sie in der echten
+    Welt Erfahrungen sammeln.</p></div>
+    <div class="use"><h4>Optimierung</h4><p>Schwer berechenbare Steuerungen wie Heizungsregelung oder die Planung von
+    Zugverbindungen.</p></div>
+  </div>
+</section>
+
+<!-- ============ VERGLEICH ============ -->
+<section id="vergleich">
+  <h2>Die drei Strategien im Vergleich</h2>
+  <div class="card">
+    <div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:14.5px">
+      <thead><tr style="text-align:left;color:var(--muted)">
+        <th style="padding:10px;border-bottom:1px solid var(--line)">Frage</th>
+        <th style="padding:10px;border-bottom:1px solid var(--line);color:var(--sl)">Überwacht</th>
+        <th style="padding:10px;border-bottom:1px solid var(--line);color:var(--ul)">Unüberwacht</th>
+        <th style="padding:10px;border-bottom:1px solid var(--line);color:var(--rl)">Verstärkend</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="padding:10px;border-bottom:1px solid var(--line);color:var(--muted)">Welche Daten?</td>
+          <td style="padding:10px;border-bottom:1px solid var(--line)">beschriftete Daten</td>
+          <td style="padding:10px;border-bottom:1px solid var(--line)">unbeschriftete Daten</td>
+          <td style="padding:10px;border-bottom:1px solid var(--line)">keine vorab, Erfahrung aus Interaktion</td></tr>
+        <tr><td style="padding:10px;border-bottom:1px solid var(--line);color:var(--muted)">Was wird gelernt?</td>
+          <td style="padding:10px;border-bottom:1px solid var(--line)">Zuordnung Eingabe → Label</td>
+          <td style="padding:10px;border-bottom:1px solid var(--line)">Gruppen / Muster</td>
+          <td style="padding:10px;border-bottom:1px solid var(--line)">Strategie (Aktion je Zustand)</td></tr>
+        <tr><td style="padding:10px;border-bottom:1px solid var(--line);color:var(--muted)">Rückmeldung?</td>
+          <td style="padding:10px;border-bottom:1px solid var(--line)">richtiges Label bekannt</td>
+          <td style="padding:10px;border-bottom:1px solid var(--line)">keine</td>
+          <td style="padding:10px;border-bottom:1px solid var(--line)">Belohnung / Bestrafung</td></tr>
+        <tr><td style="padding:10px;color:var(--muted)">Typische Aufgabe</td>
+          <td style="padding:10px">Klassifikation, Regression</td>
+          <td style="padding:10px">Clustering, Anomalien</td>
+          <td style="padding:10px">Spiele, Steuerung, Robotik</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GESELLSCHAFT ============ -->
+<section id="gesellschaft">
+  <h2>Maschinelles Lernen als gesellschaftliches Phänomen</h2>
+  <p>Lernverfahren erzielen erstaunliche Ergebnisse — obwohl der Computer das Problem nicht wirklich „versteht“,
+  sondern nur Muster in Daten findet. Daraus ergeben sich wichtige Grenzen und Fragen:</p>
+  <div class="uses">
+    <div class="use"><h4>Festgelegt auf den Zweck</h4><p>Ein Modell für Bausteine ist mit Katzenbildern hoffnungslos
+    überfordert — ohne neue Trainingsdaten.</p></div>
+    <div class="use"><h4>Verzerrungen (Bias)</h4><p>Modelle übernehmen Verzerrungen aus ihren Daten. Stimmt die Verteilung der
+    Daten nicht mit der Realität überein, wird das Ergebnis unfair.</p></div>
+    <div class="use"><h4>Black Box</h4><p>Entscheidungen sind oft schwer nachvollziehbar. <em>Explainable AI</em> versucht,
+    Ergebnisse erklärbar zu machen.</p></div>
+    <div class="use"><h4>Ethik & Recht</h4><p>Schwer nachvollziehbare oder verzerrte Entscheidungen werfen Fragen auf, die wir
+    als Gesellschaft diskutieren müssen.</p></div>
+  </div>
+  <p class="hint">Voraussetzung für diese Diskussion: möglichst viele Menschen verstehen die Grundideen des maschinellen
+  Lernens und können Möglichkeiten und Grenzen einschätzen.</p>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section id="quiz">
+  <h2>Teste dein Wissen</h2>
+  <p class="lead">Welche Strategie passt? Klicke die richtige Antwort an.</p>
+  <div id="quizBox"></div>
+</section>
+
+</main>
+
+<footer>
+  <p>Interaktive Lernseite für den Informatikunterricht (11. Klasse, Schwerpunkt Künstliche Intelligenz).</p>
+  <p>Fachlich basierend auf „So lernen Maschinen!“ von Stefan Seegerer, Tilman Michaeli und Ralf Romeike,
+  <a href="https://computingeducation.de/proj-ml-uebersicht/" target="_blank" rel="noopener">computingeducation.de</a>
+  (CC). Interaktive Umsetzung als eigenständige Unterrichtsressource.</p>
+</footer>
+
+<script>
+/* =================== Hilfsfunktionen =================== */
+const $=id=>document.getElementById(id);
+function dpiFix(cv){const r=window.devicePixelRatio||1;const w=cv.width,h=cv.height;
+  cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*r;cv.height=h*r;
+  const ctx=cv.getContext('2d');ctx.scale(r,r);cv._w=w;cv._h=h;return ctx;}
+
+/* =================== ① SUPERVISED: k-NN =================== */
+(function(){
+  const cv=$('slCanvas'),ctx=dpiFix(cv);const W=cv._w,H=cv._h;
+  const COL=['#38bdf8','#ff9f43'];           // Klasse A = Blau, Klasse B = Orange (Komplementärkontrast)
+  const FILL=['rgba(56,189,248,.22)','rgba(255,159,67,.22)'];
+  let pts=[],curClass=0,k=3,mode='add',trained=false,testPts=[],hover=null;
+
+  // Standard-Normalverteilung (Box-Muller) für streuende Punktwolken
+  function gauss(){let u=0,v=0;while(u===0)u=Math.random();while(v===0)v=Math.random();
+    return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+  function clamp(v,lo,hi){return v<lo?lo:v>hi?hi:v;}
+  // Erzeugt zwei zufällige Punktwolken, deren Zentren nah beieinander liegen
+  // und deren Streuung groß genug ist, dass sie ineinander übergehen (nicht sauber trennbar).
+  function clouds(){
+    pts=[];
+    const midX=W/2, midY=(H-24)/2+8;
+    const sep=95+Math.random()*45;                 // Abstand der Zentren – klein => Überlappung
+    const ang=Math.random()*Math.PI*2;             // zufällige Ausrichtung
+    const ax=midX+Math.cos(ang)*sep/2, ay=midY+Math.sin(ang)*sep/2;
+    const bx=midX-Math.cos(ang)*sep/2, by=midY-Math.sin(ang)*sep/2;
+    const sig=44+Math.random()*16;                 // Streuung – groß => Wolken verschmelzen
+    const n=13;
+    for(let i=0;i<n;i++)pts.push({x:clamp(ax+gauss()*sig,32,W-14),y:clamp(ay+gauss()*sig,14,H-34),c:0});
+    for(let i=0;i<n;i++)pts.push({x:clamp(bx+gauss()*sig,32,W-14),y:clamp(by+gauss()*sig,14,H-34),c:1});
+  }
+  function seed(){ clouds(); }
+  function predict(x,y){
+    const d=pts.map(p=>({c:p.c,d:(p.x-x)**2+(p.y-y)**2})).sort((a,b)=>a.d-b.d).slice(0,Math.min(k,pts.length));
+    let c0=0;d.forEach(o=>{if(o.c===0)c0++;});return c0>=d.length-c0?0:1;
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // Entscheidungsregionen + leuchtende Trennlinie
+    if(trained&&pts.length){
+      const step=8,cols=Math.ceil(W/step),rows=Math.ceil(H/step),grid=[];
+      for(let i=0;i<cols;i++){grid[i]=[];for(let j=0;j<rows;j++){
+        const c=predict(i*step+step/2,j*step+step/2);grid[i][j]=c;
+        ctx.fillStyle=FILL[c];ctx.fillRect(i*step,j*step,step,step);
+      }}
+      // Grenzlinie zwischen den beiden Bereichen finden und hervorheben
+      ctx.save();
+      ctx.strokeStyle='#ffffff';ctx.lineWidth=2.6;ctx.lineCap='round';
+      ctx.shadowColor='rgba(120,230,255,1)';ctx.shadowBlur=10;
+      ctx.beginPath();
+      for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+        if(i+1<cols&&grid[i][j]!==grid[i+1][j]){ctx.moveTo((i+1)*step,j*step);ctx.lineTo((i+1)*step,(j+1)*step);}
+        if(j+1<rows&&grid[i][j]!==grid[i][j+1]){ctx.moveTo(i*step,(j+1)*step);ctx.lineTo((i+1)*step,(j+1)*step);}
+      }
+      ctx.stroke();ctx.restore();
+    }
+    // Achsen
+    ctx.strokeStyle='#333a6b';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(30,H-26);ctx.lineTo(W-10,H-26);ctx.moveTo(30,H-26);ctx.lineTo(30,10);ctx.stroke();
+    ctx.fillStyle='#a9b0d6';ctx.font='12px Segoe UI';
+    ctx.fillText('Größe →',W-78,H-10);ctx.save();ctx.translate(16,80);ctx.rotate(-Math.PI/2);ctx.fillText('Süße →',0,0);ctx.restore();
+    // Trainingspunkte
+    pts.forEach(p=>{ctx.fillStyle=COL[p.c];ctx.beginPath();ctx.arc(p.x,p.y,7,0,7);ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5;ctx.stroke();});
+    // Testpunkte
+    testPts.forEach(p=>{ctx.fillStyle=COL[p.c];ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(p.x,p.y,8,0,7);ctx.fill();
+      ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+      ctx.beginPath();ctx.arc(p.x,p.y,8,0,7);ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([]);});
+    if(hover&&trained){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.arc(hover.x,hover.y,11,0,7);ctx.stroke();}
+    $('slCount').textContent=pts.length;
+  }
+  function rect(){return cv.getBoundingClientRect();}
+  function pos(e){const r=rect();const t=e.touches?e.touches[0]:e;return{x:t.clientX-r.left,y:t.clientY-r.top};}
+  cv.addEventListener('click',e=>{const p=pos(e);
+    if(mode==='add'){pts.push({x:p.x,y:p.y,c:curClass});trained=false;$('slMsg').textContent='Punkt hinzugefügt. Trainiere das Modell neu.';}
+    else{if(!pts.length)return;const c=predict(p.x,p.y);testPts.push({x:p.x,y:p.y,c});
+      $('slMsg').textContent='Vorhergesagt: '+(c===0?'Apfel 🍎':'Zitrone 🍋');}
+    draw();});
+  cv.addEventListener('mousemove',e=>{hover=pos(e);if(trained&&mode==='predict')draw();});
+  $('slClassSeg').addEventListener('click',e=>{if(e.target.dataset.c!==undefined){
+    [...e.currentTarget.children].forEach(b=>b.classList.remove('active'));e.target.classList.add('active');
+    curClass=+e.target.dataset.c;}});
+  $('slK').addEventListener('input',e=>{k=+e.target.value;$('slKval').textContent=k;if(trained)draw();});
+  $('slTrain').addEventListener('click',()=>{
+    if(pts.length<2){$('slMsg').textContent='Bitte zuerst Punkte beider Klassen hinzufügen.';return;}
+    trained=true;
+    // einfache Leave-one-out-Genauigkeit als "Test"
+    let correct=0;for(let i=0;i<pts.length;i++){const o=pts[i];
+      const d=pts.filter((_,j)=>j!==i).map(p=>({c:p.c,d:(p.x-o.x)**2+(p.y-o.y)**2})).sort((a,b)=>a.d-b.d).slice(0,Math.min(k,pts.length-1));
+      let c0=0;d.forEach(z=>{if(z.c===0)c0++;});const pr=c0>=d.length-c0?0:1;if(pr===o.c)correct++;}
+    const acc=Math.round(correct/pts.length*100);
+    $('slAcc').textContent=acc+'%';
+    $('slMsg').textContent = acc>=100
+      ? 'Perfekt trennbar! Wechsle in den Vorhersage-Modus und klicke in die Fläche.'
+      : 'Genauigkeit '+acc+'% — die Wolken überlappen, eine perfekte Trenngerade gibt es hier nicht. (Denk an den gelben Hinweis!)';
+    mode='predict';draw();});
+  $('slPredict').addEventListener('click',()=>{mode=mode==='predict'?'add':'predict';
+    $('slMsg').textContent=mode==='predict'?'Vorhersage-Modus: klicke in die Fläche.':'Hinzufügen-Modus: klicke, um Trainingspunkte zu setzen.';});
+  $('slNew').addEventListener('click',()=>{clouds();testPts=[];trained=false;mode='add';$('slAcc').textContent='–';
+    $('slMsg').textContent='Neue, teils überlappende Punktwolken erzeugt — hier gibt es oft keine perfekte Trennung. Trainiere und beobachte die Genauigkeit.';draw();});
+  $('slReset').addEventListener('click',()=>{seed();testPts=[];trained=false;mode='add';$('slAcc').textContent='–';
+    $('slMsg').textContent='Zurückgesetzt: neue Beispieldaten erzeugt.';draw();});
+  seed();draw();
+})();
+
+/* =================== ② UNSUPERVISED: k-Means =================== */
+(function(){
+  const cv=$('ulCanvas'),ctx=dpiFix(cv);const W=cv._w,H=cv._h;
+  const COL=['#36d399','#6c8cff','#ffd166','#ff6b8a','#c77dff'];
+  let pts=[],cents=[],k=3,iter=0,timer=null;
+
+  function scatter(){
+    pts=[];const blobs=[[110,110],[300,120],[200,280],[330,290],[90,290]];
+    for(let b=0;b<k+1&&b<blobs.length;b++){const[cx,cy]=blobs[b];
+      for(let i=0;i<14;i++)pts.push({x:cx+(Math.random()-.5)*90,y:cy+(Math.random()-.5)*90,g:-1});}
+    pts=pts.filter(p=>p.x>15&&p.x<W-10&&p.y>10&&p.y<H-10);
+    cents=[];iter=0;draw();
+  }
+  function init(){
+    cents=[];const used=[...pts];
+    for(let i=0;i<k;i++){const idx=Math.floor(Math.random()*used.length);
+      cents.push({x:used[idx]?used[idx].x:Math.random()*W,y:used[idx]?used[idx].y:Math.random()*H});}
+    pts.forEach(p=>p.g=-1);iter=0;$('ulMsg').textContent='Mitten gesetzt. Klicke „Ein Schritt“.';draw();
+  }
+  function assign(){pts.forEach(p=>{let best=0,bd=1e9;cents.forEach((c,i)=>{const d=(c.x-p.x)**2+(c.y-p.y)**2;if(d<bd){bd=d;best=i;}});p.g=best;});}
+  function move(){let moved=0;cents.forEach((c,i)=>{const g=pts.filter(p=>p.g===i);
+    if(g.length){const nx=g.reduce((s,p)=>s+p.x,0)/g.length,ny=g.reduce((s,p)=>s+p.y,0)/g.length;
+      if(Math.hypot(nx-c.x,ny-c.y)>0.5)moved++;c.x=nx;c.y=ny;}});return moved;}
+  function step(){if(!cents.length){init();return false;}assign();const m=move();iter++;$('ulIter').textContent=iter;draw();
+    if(m===0){$('ulMsg').textContent='Konvergiert! Die Gruppen sind stabil — gefunden ohne jedes Label.';return true;}
+    $('ulMsg').textContent='Iteration '+iter+': Punkte zugeordnet, Mitten verschoben.';return false;}
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{ctx.fillStyle=p.g<0?'rgba(180,188,224,.65)':COL[p.g%COL.length];
+      ctx.beginPath();ctx.arc(p.x,p.y,6,0,7);ctx.fill();});
+    cents.forEach((c,i)=>{ctx.fillStyle=COL[i%COL.length];ctx.font='22px Segoe UI';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.strokeStyle='#0b0e22';ctx.lineWidth=4;ctx.strokeText('★',c.x,c.y);ctx.fillText('★',c.x,c.y);});
+    ctx.textAlign='start';ctx.textBaseline='alphabetic';
+    $('ulCount').textContent=pts.length;
+  }
+  function pos(e){const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return{x:t.clientX-r.left,y:t.clientY-r.top};}
+  cv.addEventListener('click',e=>{const p=pos(e);pts.push({x:p.x,y:p.y,g:-1});draw();});
+  $('ulK').addEventListener('input',e=>{k=+e.target.value;$('ulKval').textContent=k;});
+  $('ulInit').addEventListener('click',init);
+  $('ulStep').addEventListener('click',()=>{if(timer)return;step();});
+  $('ulAuto').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;return;}
+    if(!cents.length)init();timer=setInterval(()=>{if(step()){clearInterval(timer);timer=null;}},650);});
+  $('ulScatter').addEventListener('click',()=>{scatter();$('ulMsg').textContent='Neue unbeschriftete Daten. „Mitten neu setzen“ startet.';});
+  $('ulReset').addEventListener('click',()=>{pts=[];cents=[];iter=0;$('ulIter').textContent=0;
+    if(timer){clearInterval(timer);timer=null;}$('ulMsg').textContent='Leer. Klicke in die Fläche oder „Neue Daten“.';draw();});
+  scatter();
+})();
+
+/* =================== ③ REINFORCEMENT: Q-Learning Gridworld =================== */
+(function(){
+  const cv=$('rlCanvas'),ctx=dpiFix(cv);const W=cv._w,H=cv._h;
+  const N=5,cell=W/N;
+  const START=[0,4],GOAL=[4,0],PIT=[2,2],PIT2=[3,1];
+  // Aktionen: 0 hoch,1 runter,2 links,3 rechts
+  const A=[[0,-1],[0,1],[-1,0],[1,0]];
+  let Q={},ep=0,rewards=[],succ=[],animTimer=null;
+
+  function key(x,y){return x+','+y;}
+  function reset(){Q={};for(let x=0;x<N;x++)for(let y=0;y<N;y++)Q[key(x,y)]=[0,0,0,0];ep=0;rewards=[];succ=[];
+    $('rlEp').textContent=0;$('rlReward').textContent='–';$('rlSucc').textContent='–';
+    $('rlMsg').textContent='Noch untrainiert — der Roboter würde zufällig umherirren.';drawChart();draw([START[0],START[1]]);}
+  function isPit(x,y){return (x===PIT[0]&&y===PIT[1])||(x===PIT2[0]&&y===PIT2[1]);}
+  function isGoal(x,y){return x===GOAL[0]&&y===GOAL[1];}
+  function stepEnv(x,y,a){let nx=x+A[a][0],ny=y+A[a][1];
+    if(nx<0||nx>=N||ny<0||ny>=N){return{x,y,r:-1,done:false};} // Wand
+    if(isPit(nx,ny))return{x:nx,y:ny,r:-10,done:true};
+    if(isGoal(nx,ny))return{x:nx,y:ny,r:10,done:true};
+    return{x:nx,y:ny,r:-0.2,done:false};}
+  function argmax(arr){let m=0;for(let i=1;i<arr.length;i++)if(arr[i]>arr[m])m=i;return m;}
+  function train(episodes){
+    const alpha=.4,gamma=.9;
+    for(let e=0;e<episodes;e++){
+      let x=START[0],y=START[1],done=false,total=0,steps=0,eps=Math.max(.05,1-ep/250);
+      while(!done&&steps<60){
+        let a=Math.random()<eps?Math.floor(Math.random()*4):argmax(Q[key(x,y)]);
+        const r=stepEnv(x,y,a);
+        const old=Q[key(x,y)][a];
+        const fut=r.done?0:Math.max(...Q[key(r.x,r.y)]);
+        Q[key(x,y)][a]=old+alpha*(r.r+gamma*fut-old);
+        x=r.x;y=r.y;total+=r.r;done=r.done;steps++;
+      }
+      rewards.push(total);succ.push(isGoal(x,y)?1:0);ep++;
+    }
+    $('rlEp').textContent=ep;
+    const last=rewards.slice(-20);$('rlReward').textContent=(last.reduce((a,b)=>a+b,0)/last.length).toFixed(1);
+    const ls=succ.slice(-20);$('rlSucc').textContent=Math.round(ls.reduce((a,b)=>a+b,0)/ls.length*100)+'%';
+    $('rlMsg').textContent=ep<60?'Erste Erfahrungen gesammelt — noch unsicher.':'Strategie verbessert! Die Pfeile zeigen, was der Roboter gelernt hat.';
+    drawChart();draw([START[0],START[1]]);
+  }
+  function draw(agent){
+    ctx.clearRect(0,0,W,H);
+    for(let x=0;x<N;x++)for(let y=0;y<N;y++){
+      ctx.fillStyle='#11142e';if((x+y)%2)ctx.fillStyle='#141838';
+      ctx.fillRect(x*cell,y*cell,cell,cell);
+      ctx.strokeStyle='#2a2f5e';ctx.strokeRect(x*cell,y*cell,cell,cell);
+      // Strategie-Pfeile
+      if($('rlArrows').checked&&ep>0&&!isGoal(x,y)&&!isPit(x,y)){
+        const a=argmax(Q[key(x,y)]);const cx=x*cell+cell/2,cy=y*cell+cell/2;
+        const conf=Math.max(...Q[key(x,y)])-Math.min(...Q[key(x,y)]);
+        ctx.strokeStyle='rgba(255,209,102,'+Math.min(.9,.25+conf/12)+')';ctx.lineWidth=2.5;
+        const dx=A[a][0]*cell*0.28,dy=A[a][1]*cell*0.28;
+        ctx.beginPath();ctx.moveTo(cx-dx,cy-dy);ctx.lineTo(cx+dx,cy+dy);ctx.stroke();
+        const ang=Math.atan2(dy,dx);ctx.beginPath();ctx.moveTo(cx+dx,cy+dy);
+        ctx.lineTo(cx+dx-7*Math.cos(ang-.4),cy+dy-7*Math.sin(ang-.4));
+        ctx.moveTo(cx+dx,cy+dy);ctx.lineTo(cx+dx-7*Math.cos(ang+.4),cy+dy-7*Math.sin(ang+.4));ctx.stroke();
+      }
+    }
+    ctx.font=(cell*0.5)+'px Segoe UI';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('🌻',GOAL[0]*cell+cell/2,GOAL[1]*cell+cell/2);
+    ctx.fillText('💧',PIT[0]*cell+cell/2,PIT[1]*cell+cell/2);
+    ctx.fillText('💧',PIT2[0]*cell+cell/2,PIT2[1]*cell+cell/2);
+    if(agent)ctx.fillText('🤖',agent[0]*cell+cell/2,agent[1]*cell+cell/2);
+    ctx.textAlign='start';ctx.textBaseline='alphabetic';
+  }
+  function drawChart(){
+    const c=$('rlChart'),cx=c.getContext('2d');const w=c.width,h=c.height;
+    cx.clearRect(0,0,w,h);cx.fillStyle='#0b0e22';cx.fillRect(0,0,w,h);
+    cx.strokeStyle='#2a2f5e';cx.strokeRect(0,0,w,h);
+    cx.fillStyle='#a9b0d6';cx.font='10px Segoe UI';cx.fillText('Ø Belohnung pro Episode →',6,12);
+    if(rewards.length<2)return;
+    const win=[];const k=5;for(let i=0;i<rewards.length;i++){const s=rewards.slice(Math.max(0,i-k),i+1);win.push(s.reduce((a,b)=>a+b,0)/s.length);}
+    const mn=Math.min(...win),mx=Math.max(...win),rng=(mx-mn)||1;
+    cx.strokeStyle='#ffd166';cx.lineWidth=2;cx.beginPath();
+    win.forEach((v,i)=>{const px=4+i/(win.length-1)*(w-8);const py=h-6-((v-mn)/rng)*(h-22);
+      i?cx.lineTo(px,py):cx.moveTo(px,py);});cx.stroke();
+  }
+  function run(){
+    if(animTimer){clearInterval(animTimer);animTimer=null;}
+    if(ep===0){$('rlMsg').textContent='Bitte zuerst trainieren!';return;}
+    let x=START[0],y=START[1],steps=0;
+    animTimer=setInterval(()=>{
+      draw([x,y]);
+      if(isGoal(x,y)){$('rlMsg').textContent='🎉 Der Roboter hat die Blumen erreicht!';clearInterval(animTimer);animTimer=null;return;}
+      if(steps++>40){$('rlMsg').textContent='Abgebrochen — noch keine sichere Strategie.';clearInterval(animTimer);animTimer=null;return;}
+      const a=argmax(Q[key(x,y)]);const r=stepEnv(x,y,a);
+      if(isPit(r.x,r.y)){draw([r.x,r.y]);$('rlMsg').textContent='💧 In die Pfütze geraten — mehr Training hilft!';clearInterval(animTimer);animTimer=null;return;}
+      x=r.x;y=r.y;
+    },320);
+  }
+  $('rlTrain1').addEventListener('click',()=>train(10));
+  $('rlTrain100').addEventListener('click',()=>train(200));
+  $('rlRun').addEventListener('click',run);
+  $('rlReset').addEventListener('click',reset);
+  $('rlArrows').addEventListener('change',()=>draw([START[0],START[1]]));
+  reset();
+})();
+
+/* =================== QUIZ =================== */
+(function(){
+  const Q=[
+    {q:'Ein Online-Shop hat von tausenden E-Mails, die jeweils als „Spam“ oder „kein Spam“ markiert sind. Welches Verfahren?',
+     o:['Überwachtes Lernen','Unüberwachtes Lernen','Verstärkendes Lernen'],a:0,
+     e:'Es gibt beschriftete Daten (Spam/kein Spam) → überwachtes Lernen (Klassifikation).'},
+    {q:'Aus Kundendaten ohne jede Beschriftung sollen ähnliche Kunden in Gruppen zusammengefasst werden.',
+     o:['Überwachtes Lernen','Unüberwachtes Lernen','Verstärkendes Lernen'],a:1,
+     e:'Keine Labels, es geht um Gruppenbildung → unüberwachtes Lernen (Clustering).'},
+    {q:'Ein Programm soll lernen, das Spiel Snake zu meistern, indem es für gutes Spiel belohnt wird.',
+     o:['Überwachtes Lernen','Unüberwachtes Lernen','Verstärkendes Lernen'],a:2,
+     e:'Lernen durch Belohnung/Bestrafung in Interaktion → verstärkendes Lernen.'},
+    {q:'Welche Aussage über unüberwachtes Lernen stimmt?',
+     o:['Es braucht für jede Eingabe das richtige Label.','Man kann nicht objektiv sagen, ob eine Zuordnung „richtig“ ist.','Es lernt nur durch Belohnung.'],a:1,
+     e:'Ohne Labels gibt es keinen objektiven Richtig/Falsch-Maßstab.'},
+    {q:'Den Verkaufspreis eines Hauses als Zahl vorhersagen ist ein …',
+     o:['Klassifikationsproblem','Regressionsproblem','Clustering-Problem'],a:1,
+     e:'Ein numerischer Wert wird vorhergesagt → Regression (überwachtes Lernen).'},
+    {q:'Eine Trenngerade erreicht auf den Testdaten 0 % Genauigkeit. Was gilt?',
+     o:['Sie ist unbrauchbar und trennt gar nicht.','Sie ist im Prinzip so gut wie 100 % — nur die Beschriftung der Seiten ist vertauscht.','Sie ist besser als eine Gerade mit 50 %.'],a:1,
+     e:'0 % und 100 % sind nur eine Definitionssache: Vertauscht man die Labels, wird aus 0 % genau 100 %. Beide trennen gleich gut. Schlecht ist erst der Bereich um 50 %.'}
+  ];
+  const box=$('quizBox');
+  Q.forEach((item,i)=>{
+    const d=document.createElement('details');d.className='quiz';if(i===0)d.open=true;
+    const s=document.createElement('summary');s.textContent='Frage '+(i+1)+': '+item.q;d.appendChild(s);
+    const opts=document.createElement('div');opts.className='qopts';
+    const fb=document.createElement('div');fb.className='qfb';
+    item.o.forEach((txt,j)=>{const b=document.createElement('button');b.textContent=txt;
+      b.addEventListener('click',()=>{
+        [...opts.children].forEach(x=>x.classList.remove('right','wrong'));
+        if(j===item.a){b.classList.add('right');fb.textContent='✓ Richtig! '+item.e;}
+        else{b.classList.add('wrong');[...opts.children][item.a].classList.add('right');fb.textContent='✗ Nicht ganz. '+item.e;}
+      });opts.appendChild(b);});
+    d.appendChild(opts);d.appendChild(fb);box.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>
